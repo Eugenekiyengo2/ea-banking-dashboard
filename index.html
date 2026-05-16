@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>East African Banking Performance — Analyst Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#f4f1e8; --paper-2:#ebe6d6; --ink:#16233f; --ink-soft:#46506a;
+    --ink-faint:#8a8f9e; --line:#d6cfba; --line-soft:#e3ddcb; --gold:#b8862b;
+    --ke:#c1463b; --ug:#1f7a57; --tz:#2e5e9e; --rw:#d49a2a; --card:#fbfaf4;
+    --pos:#1f7a57; --neg:#c1463b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{background:var(--paper);}
+  body{
+    font-family:'IBM Plex Sans',sans-serif;color:var(--ink);
+    -webkit-font-smoothing:antialiased;line-height:1.5;
+    background-image:radial-gradient(var(--line-soft) 0.6px,transparent 0.6px);
+    background-size:22px 22px;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:34px 26px 60px;}
+
+  .masthead{border-bottom:3px solid var(--ink);padding-bottom:18px;}
+  .kicker{
+    font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.22em;
+    text-transform:uppercase;color:var(--gold);font-weight:600;display:flex;
+    justify-content:space-between;flex-wrap:wrap;gap:8px;
+  }
+  h1{
+    font-family:'Fraunces',serif;font-weight:600;font-size:clamp(32px,5.4vw,58px);
+    line-height:1.02;letter-spacing:-.015em;margin:10px 0 6px;
+  }
+  .standfirst{
+    font-family:'Fraunces',serif;font-style:italic;font-size:16px;
+    color:var(--ink-soft);max-width:700px;
+  }
+
+  .tabs{display:flex;gap:0;margin-top:20px;border-bottom:1px solid var(--line);}
+  .tab{
+    font-family:'IBM Plex Sans',sans-serif;font-size:13px;font-weight:600;
+    padding:11px 18px;background:transparent;border:none;cursor:pointer;
+    color:var(--ink-faint);border-bottom:3px solid transparent;
+    margin-bottom:-1px;transition:all .15s;
+  }
+  .tab:hover{color:var(--ink-soft);}
+  .tab.on{color:var(--ink);border-bottom-color:var(--gold);}
+
+  .controls{
+    display:flex;flex-wrap:wrap;gap:20px;align-items:flex-end;
+    padding:18px 0 20px;border-bottom:1px solid var(--line);margin-bottom:22px;
+  }
+  .ctl-group{display:flex;flex-direction:column;gap:7px;}
+  .ctl-label{
+    font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.16em;
+    text-transform:uppercase;color:var(--ink-faint);font-weight:500;
+  }
+  .seg{display:flex;border:1px solid var(--ink);background:var(--card);flex-wrap:wrap;}
+  .seg button{
+    font-family:'IBM Plex Sans',sans-serif;font-size:12px;font-weight:500;
+    padding:8px 13px;background:transparent;border:none;cursor:pointer;
+    color:var(--ink-soft);border-right:1px solid var(--line);transition:all .15s;
+    white-space:nowrap;
+  }
+  .seg button:last-child{border-right:none;}
+  .seg button:hover{background:var(--paper-2);}
+  .seg button.on{background:var(--ink);color:var(--paper);}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;}
+  .chip{
+    font-size:12px;font-weight:500;padding:6px 12px;border-radius:40px;
+    border:1px solid var(--line);background:var(--card);cursor:pointer;
+    color:var(--ink-soft);transition:all .15s;display:flex;align-items:center;gap:6px;
+  }
+  .chip:hover{border-color:var(--ink-soft);}
+  .chip .dot{width:8px;height:8px;border-radius:50%;}
+  .chip.on{background:var(--ink);color:var(--paper);border-color:var(--ink);}
+
+  .grid{display:grid;grid-template-columns:1fr 290px;gap:30px;}
+  @media(max-width:840px){.grid{grid-template-columns:1fr;}}
+
+  .panel-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px;gap:12px;}
+  .panel-title{font-family:'Fraunces',serif;font-size:21px;font-weight:600;letter-spacing:-.01em;}
+  .panel-sub{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--ink-faint);letter-spacing:.04em;text-align:right;}
+
+  .chart{margin-top:14px;}
+  .row{
+    display:grid;grid-template-columns:26px 1fr;gap:12px;align-items:center;
+    padding:9px 0;border-bottom:1px solid var(--line-soft);transition:background .15s;
+  }
+  .row:last-child{border-bottom:none;}
+  .row:hover{background:rgba(184,134,43,.06);}
+  .rank{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--ink-faint);text-align:right;font-weight:500;}
+  .bar-area{display:flex;flex-direction:column;gap:5px;}
+  .bar-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;}
+  .bname{font-size:13.5px;font-weight:600;display:flex;align-items:center;gap:7px;}
+  .bname-flag{width:9px;height:9px;border-radius:2px;flex:none;}
+  .bname-country{
+    font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--ink-faint);
+    letter-spacing:.08em;text-transform:uppercase;font-weight:500;
+  }
+  .est-tag{
+    font-family:'IBM Plex Mono',monospace;font-size:8.5px;color:var(--gold);
+    border:1px solid var(--gold);border-radius:3px;padding:1px 4px;letter-spacing:.05em;
+  }
+  .bval{font-family:'IBM Plex Mono',monospace;font-size:13.5px;font-weight:600;white-space:nowrap;}
+  .bar-track{height:18px;background:var(--paper-2);position:relative;overflow:hidden;}
+  .bar-fill{height:100%;width:0;transition:width .7s cubic-bezier(.22,.61,.36,1);}
+  .yoy{font-family:'IBM Plex Mono',monospace;font-size:10.5px;font-weight:500;white-space:nowrap;padding-left:8px;}
+  .yoy.up{color:var(--pos);} .yoy.down{color:var(--neg);} .yoy.flat{color:var(--ink-faint);}
+
+  .plot-wrap{margin-top:16px;}
+  .plot{
+    position:relative;height:440px;background:var(--card);
+    border:1px solid var(--line);margin:8px 0 0 44px;
+  }
+  .q-label{
+    position:absolute;font-family:'IBM Plex Mono',monospace;font-size:9.5px;
+    letter-spacing:.08em;text-transform:uppercase;color:var(--ink-faint);
+    font-weight:600;padding:0;max-width:46%;line-height:1.4;
+  }
+  .q-tint{position:absolute;}
+  .med-line{position:absolute;background:var(--ink-faint);opacity:.4;}
+  .med-line.v{width:1px;top:0;bottom:0;}
+  .med-line.h{height:1px;left:0;right:0;}
+  .med-tag{
+    position:absolute;font-family:'IBM Plex Mono',monospace;font-size:8.5px;
+    color:var(--ink-faint);background:var(--card);padding:1px 4px;
+  }
+  .dot{
+    position:absolute;border-radius:50%;transform:translate(-50%,-50%) scale(0);
+    transition:transform .5s cubic-bezier(.34,1.56,.64,1);cursor:pointer;
+    border:1.5px solid var(--card);
+  }
+  .dot:hover{z-index:5;}
+  .dot-lbl{
+    position:absolute;font-size:9px;font-weight:600;color:var(--ink);
+    transform:translate(-50%,0);white-space:nowrap;pointer-events:none;
+    text-shadow:0 0 3px var(--card),0 0 3px var(--card);
+  }
+  .axis-y{position:absolute;left:0;top:0;bottom:0;width:44px;}
+  .axis-x{margin-left:44px;display:flex;justify-content:space-between;
+    font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--ink-faint);padding-top:6px;}
+  .axis-title{
+    font-family:'IBM Plex Mono',monospace;font-size:9.5px;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--ink-faint);text-align:center;margin-top:4px;margin-left:44px;
+  }
+  .ytick{
+    position:absolute;right:6px;font-family:'IBM Plex Mono',monospace;
+    font-size:9.5px;color:var(--ink-faint);transform:translateY(-50%);
+  }
+
+  .div-row{
+    display:grid;grid-template-columns:140px 1fr;gap:10px;align-items:center;
+    padding:7px 0;border-bottom:1px solid var(--line-soft);
+  }
+  .div-row:last-child{border-bottom:none;}
+  .div-name{font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px;justify-content:flex-end;text-align:right;}
+  .div-name .bname-flag{width:8px;height:8px;}
+  .div-track{position:relative;height:24px;}
+  .div-center{position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--ink-faint);opacity:.5;}
+  .div-bar{position:absolute;top:3px;height:18px;width:0;transition:width .6s cubic-bezier(.22,.61,.36,1);}
+  .div-val{
+    position:absolute;top:0;font-family:'IBM Plex Mono',monospace;font-size:10px;
+    font-weight:600;line-height:24px;white-space:nowrap;
+  }
+
+  .side{display:flex;flex-direction:column;gap:14px;}
+  .stat-card{background:var(--card);border:1px solid var(--line);padding:16px 16px 14px;}
+  .stat-card.ink{background:var(--ink);border-color:var(--ink);}
+  .stat-k{
+    font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--ink-faint);margin-bottom:6px;
+  }
+  .stat-card.ink .stat-k{color:#9aa6c4;}
+  .stat-v{font-family:'Fraunces',serif;font-size:28px;font-weight:600;line-height:1.05;letter-spacing:-.02em;}
+  .stat-card.ink .stat-v{color:var(--paper);}
+  .stat-foot{font-size:11.5px;color:var(--ink-soft);margin-top:7px;}
+  .stat-card.ink .stat-foot{color:#aab4d0;}
+  .leader-name{font-family:'Fraunces',serif;font-size:19px;font-weight:600;margin-top:2px;color:var(--paper);}
+  .leader-meta{font-size:11.5px;color:#aab4d0;margin-top:4px;}
+  .mini-row{display:flex;justify-content:space-between;font-size:12px;padding:5px 0;border-bottom:1px solid var(--line-soft);gap:8px;}
+  .mini-row:last-child{border-bottom:none;}
+  .mini-row .mk{color:var(--ink-soft);display:flex;align-items:center;gap:6px;}
+  .mini-row .mv{font-family:'IBM Plex Mono',monospace;font-weight:600;}
+  .mini-dot{width:8px;height:8px;border-radius:50%;flex:none;}
+
+  .foot{margin-top:34px;border-top:1px solid var(--line);padding-top:18px;
+    display:grid;grid-template-columns:1fr 1fr;gap:24px;}
+  @media(max-width:680px){.foot{grid-template-columns:1fr;}}
+  .foot h4{
+    font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--gold);font-weight:600;margin-bottom:8px;
+  }
+  .foot p{font-size:11.5px;color:var(--ink-soft);line-height:1.65;}
+  .foot p+p{margin-top:8px;}
+
+  .byline{
+    font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink-faint);
+    margin-top:10px;letter-spacing:.02em;
+  }
+  .byline strong{color:var(--gold);font-weight:600;}
+
+  /* ---------- sector briefing ---------- */
+  .report{margin-top:10px;max-width:940px;}
+  .rpt-tag{
+    font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.18em;
+    text-transform:uppercase;color:var(--gold);font-weight:600;
+  }
+  .rpt-title{
+    font-family:'Fraunces',serif;font-size:30px;font-weight:600;letter-spacing:-.015em;
+    margin:6px 0 4px;line-height:1.1;
+  }
+  .rpt-meta{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--ink-faint);}
+  .rpt-lead{
+    font-family:'Fraunces',serif;font-size:17px;line-height:1.6;color:var(--ink-soft);
+    margin-top:16px;padding-left:16px;border-left:3px solid var(--gold);
+  }
+  .stat-strip{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);
+    border:1px solid var(--line);margin-top:22px;
+  }
+  @media(max-width:620px){.stat-strip{grid-template-columns:repeat(2,1fr);}}
+  .strip-cell{background:var(--card);padding:14px 14px 12px;}
+  .strip-v{font-family:'Fraunces',serif;font-size:26px;font-weight:600;line-height:1;letter-spacing:-.02em;}
+  .strip-k{
+    font-family:'IBM Plex Mono',monospace;font-size:9.5px;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--ink-faint);margin-top:6px;
+  }
+  .rpt-section{margin-top:32px;}
+  .rpt-h{
+    font-family:'Fraunces',serif;font-size:21px;font-weight:600;letter-spacing:-.01em;
+    padding-bottom:8px;border-bottom:2px solid var(--ink);display:flex;
+    align-items:baseline;gap:10px;
+  }
+  .rpt-h .num{
+    font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--gold);font-weight:600;
+  }
+  .rpt-body{margin-top:12px;}
+  .rpt-body p{font-size:13.5px;line-height:1.72;color:var(--ink-soft);}
+  .rpt-body p+p{margin-top:11px;}
+  .rpt-body strong{color:var(--ink);font-weight:600;}
+
+  .findings{margin-top:14px;display:flex;flex-direction:column;gap:2px;}
+  .finding{
+    display:grid;grid-template-columns:34px 1fr;gap:14px;
+    padding:13px 0;border-bottom:1px solid var(--line-soft);
+  }
+  .finding:last-child{border-bottom:none;}
+  .finding .fnum{
+    font-family:'Fraunces',serif;font-size:24px;font-weight:600;color:var(--gold);
+    line-height:1;
+  }
+  .finding .fhead{font-size:13.5px;font-weight:700;color:var(--ink);margin-bottom:3px;}
+  .finding .ftext{font-size:12.5px;line-height:1.6;color:var(--ink-soft);}
+
+  .market-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px;}
+  @media(max-width:680px){.market-grid{grid-template-columns:1fr;}}
+  .mkt-card{
+    background:var(--card);border:1px solid var(--line);padding:15px 16px;
+    border-top:3px solid var(--mc,var(--ink));
+  }
+  .mkt-name{
+    font-family:'Fraunces',serif;font-size:17px;font-weight:600;display:flex;
+    justify-content:space-between;align-items:baseline;gap:8px;
+  }
+  .mkt-name .mkt-stat{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--ink-faint);font-weight:400;}
+  .mkt-card p{font-size:12px;line-height:1.62;color:var(--ink-soft);margin-top:8px;}
+  .mkt-card p strong{color:var(--ink);font-weight:600;}
+
+  .risk-list{margin-top:12px;display:flex;flex-direction:column;gap:0;}
+  .risk{display:grid;grid-template-columns:auto 1fr;gap:12px;padding:11px 0;border-bottom:1px solid var(--line-soft);}
+  .risk:last-child{border-bottom:none;}
+  .risk-mark{
+    font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;
+    color:var(--neg);border:1px solid var(--neg);border-radius:3px;
+    padding:2px 6px;height:fit-content;letter-spacing:.05em;white-space:nowrap;
+  }
+  .risk-mark.watch{color:var(--gold);border-color:var(--gold);}
+  .risk-t{font-size:12.5px;line-height:1.6;color:var(--ink-soft);}
+  .risk-t strong{color:var(--ink);font-weight:600;}
+
+  .credit-box{
+    margin-top:32px;background:var(--ink);color:var(--paper);padding:22px 24px;
+  }
+  .credit-box .cb-tag{
+    font-family:'IBM Plex Mono',monospace;font-size:9.5px;letter-spacing:.16em;
+    text-transform:uppercase;color:#9aa6c4;
+  }
+  .credit-box .cb-name{
+    font-family:'Fraunces',serif;font-size:22px;font-weight:600;margin:5px 0 8px;
+  }
+  .credit-box p{font-size:12px;line-height:1.7;color:#aab4d0;}
+  .credit-box .cb-role{color:var(--gold);font-weight:600;}
+
+  .tip{
+    position:fixed;z-index:50;background:var(--ink);color:var(--paper);
+    border:1px solid var(--gold);padding:10px 12px;pointer-events:none;
+    opacity:0;transition:opacity .12s;max-width:240px;
+  }
+  .tip-name{font-family:'Fraunces',serif;font-size:14px;font-weight:600;margin-bottom:6px;}
+  .tip-line{
+    font-family:'IBM Plex Mono',monospace;font-size:10.5px;display:flex;
+    justify-content:space-between;gap:14px;padding:2px 0;color:#cdd4e6;
+  }
+  .tip-line b{color:var(--paper);font-weight:600;}
+  .hidden{display:none;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="masthead">
+    <div class="kicker">
+      <span>East African Community · Banking Intelligence</span>
+      <span>Reported results · FY2024–FY2025</span>
+    </div>
+    <h1>East African<br>Banking Performance</h1>
+    <p class="standfirst">Sixteen banks, four markets, five metrics — and three ways to read them. Scale is the obvious story. Efficiency is the real one.</p>
+    <p class="byline">Research, analysis &amp; interactive dashboard developed by <strong>Eugene W. Kiyengo</strong></p>
+    <div class="tabs" id="tabs">
+      <button class="tab on" data-view="rank">Rankings</button>
+      <button class="tab" data-view="frontier">Efficiency Map</button>
+      <button class="tab" data-view="gap">Scale vs Return Gap</button>
+      <button class="tab" data-view="report">Sector Briefing</button>
+    </div>
+  </header>
+
+  <div class="controls">
+    <div class="ctl-group" id="metricCtl">
+      <span class="ctl-label">Metric</span>
+      <div class="seg" id="metricSeg">
+        <button data-metric="assets" class="on">Total Assets</button>
+        <button data-metric="pat">Profit After Tax</button>
+        <button data-metric="roa">Return on Assets</button>
+        <button data-metric="roe">Return on Equity</button>
+        <button data-metric="growth">Profit Growth</button>
+      </div>
+    </div>
+    <div class="ctl-group">
+      <span class="ctl-label">Financial Year</span>
+      <div class="seg" id="yearSeg">
+        <button data-year="y2024">FY 2024</button>
+        <button data-year="y2025" class="on">FY 2025</button>
+      </div>
+    </div>
+    <div class="ctl-group">
+      <span class="ctl-label">Market</span>
+      <div class="chips" id="countryChips">
+        <div class="chip on" data-country="all">All EAC</div>
+        <div class="chip" data-country="Kenya"><span class="dot" style="background:var(--ke)"></span>Kenya</div>
+        <div class="chip" data-country="Uganda"><span class="dot" style="background:var(--ug)"></span>Uganda</div>
+        <div class="chip" data-country="Tanzania"><span class="dot" style="background:var(--tz)"></span>Tanzania</div>
+        <div class="chip" data-country="Rwanda"><span class="dot" style="background:var(--rw)"></span>Rwanda</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <main>
+      <div class="panel-head">
+        <span class="panel-title" id="panelTitle">Total Assets</span>
+        <span class="panel-sub" id="panelSub"></span>
+      </div>
+      <div class="chart" id="chart"></div>
+      <div class="plot-wrap hidden" id="plotWrap">
+        <div style="position:relative">
+          <div class="axis-y" id="axisY"></div>
+          <div class="plot" id="plot"></div>
+        </div>
+        <div class="axis-x" id="axisX"></div>
+        <div class="axis-title">Total Assets — USD, log scale →</div>
+      </div>
+      <div class="hidden" id="gapWrap" style="margin-top:16px;"></div>
+    </main>
+
+    <aside class="side">
+      <div class="stat-card ink">
+        <div class="stat-k" id="leadK">Sector Leader</div>
+        <div class="leader-name" id="leaderName">—</div>
+        <div class="leader-meta" id="leaderMeta">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-k" id="aggK">Combined</div>
+        <div class="stat-v" id="aggV">—</div>
+        <div class="stat-foot" id="aggF">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-k" id="breakK">By Market</div>
+        <div id="mktBreak" style="margin-top:8px;"></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-k">Analyst Note</div>
+        <div class="stat-foot" id="reading" style="margin-top:2px;">—</div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ============ SECTOR BRIEFING ============ -->
+  <div class="report hidden" id="reportWrap">
+    <div class="rpt-tag">East African Community · Banking Sector Briefing</div>
+    <h1 class="rpt-title">The Concentration Decade: EAC Banking, FY2024–FY2025</h1>
+    <div class="rpt-meta">Prepared by Eugene W. Kiyengo · Coverage: Kenya, Uganda, Tanzania, Rwanda · 16 banks, group level</div>
+
+    <p class="rpt-lead">Every core East African banking market closed FY2025 in record or near-record profit. Yet the defining story of the year is not growth — it is concentration. In all four markets, a shrinking group of banks now controls the majority of assets, deposits and earnings, and the distance between the leaders and everyone else is widening.</p>
+
+    <div class="stat-strip">
+      <div class="strip-cell"><div class="strip-v">16</div><div class="strip-k">Banks · 4 markets</div></div>
+      <div class="strip-cell"><div class="strip-v">$81.7B</div><div class="strip-k">Combined assets</div></div>
+      <div class="strip-cell"><div class="strip-v">$2.97B</div><div class="strip-k">Combined profit FY25</div></div>
+      <div class="strip-cell"><div class="strip-v">20.9%</div><div class="strip-k">Average ROE</div></div>
+    </div>
+
+    <div class="rpt-section">
+      <div class="rpt-h"><span class="num">01</span>Executive Summary</div>
+      <div class="rpt-body">
+        <p>The sixteen largest commercial banks across Kenya, Uganda, Tanzania and Rwanda hold roughly <strong>USD 81.7 billion</strong> in combined assets and earned close to <strong>USD 3 billion</strong> in profit after tax in FY2025. By global standards these are strong returns — an average return on equity near 21% would be enviable in most developed markets.</p>
+        <p>But headline strength conceals two structural shifts. First, <strong>scale and quality have decoupled</strong>: the largest banks by balance sheet are not the most profitable per unit of capital. Second, a meaningful share of FY2025 profit growth is a <strong>cyclical windfall</strong> — driven by falling central-bank rates, lower funding costs and the release of loan-loss provisions — rather than by durable expansion of core lending. As rates settle and write-backs run out, that tailwind reverses in 2026.</p>
+        <p>For investors, regulators and corporate treasurers, the useful question is no longer which bank is biggest. It is which bank is converting deposits into profitable, risk-adjusted, repeatable earnings — and which is simply accumulating a large balance sheet.</p>
+      </div>
+    </div>
+
+    <div class="rpt-section">
+      <div class="rpt-h"><span class="num">02</span>Key Findings</div>
+      <div class="findings">
+        <div class="finding">
+          <div class="fnum">1</div>
+          <div><div class="fhead">Scale does not equal returns.</div>
+          <div class="ftext">Kenya's KCB and Equity dominate the region by assets, but Tanzania's CRDB and NMB and Uganda's Stanbic post higher returns on equity. The Efficiency Map shows several smaller banks sitting above larger rivals on ROE — being big is the entry ticket, not the prize.</div></div>
+        </div>
+        <div class="finding">
+          <div class="fnum">2</div>
+          <div><div class="fhead">Concentration is intensifying in every market.</div>
+          <div class="ftext">In Tanzania the top five banks hold an estimated 60–65% of sector assets. In Uganda, Stanbic and Centenary alone earned close to half of all industry profit. Rwanda's Bank of Kigali anchors a market where banking assets equal roughly 45% of GDP.</div></div>
+        </div>
+        <div class="finding">
+          <div class="fnum">3</div>
+          <div><div class="fhead">Sector profits hit records across the board.</div>
+          <div class="ftext">Uganda's banking industry posted record net profit of roughly UGX 1.9 trillion for the year to mid-2025; Tanzania's sector reached about TZS 2.62 trillion (+21%); Kenya's listed lenders around KES 280 billion (+15.7%); Rwanda about RWF 282 billion in 2024 (+29%).</div></div>
+        </div>
+        <div class="finding">
+          <div class="fnum">4</div>
+          <div><div class="fhead">Profit quality deserves scrutiny.</div>
+          <div class="ftext">Aggressive rate cuts — Kenya's central bank rate fell to 8.75% by early 2026 — lowered funding costs, while provision write-backs and recovered interest flattered the bottom line. Analysts caution that part of the 2025 surge is a windfall, not structural earnings power.</div></div>
+        </div>
+        <div class="finding">
+          <div class="fnum">5</div>
+          <div><div class="fhead">Balance sheets are becoming treasury-heavy.</div>
+          <div class="ftext">Across several markets, banks now hold nearly as much in government securities as in loans to customers. It is prudent in the short term — but raises a strategic question of whether banks are still financing the real economy, or becoming treasury desks with branches.</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="rpt-section">
+      <div class="rpt-h"><span class="num">03</span>Market by Market</div>
+      <div class="market-grid">
+        <div class="mkt-card" style="--mc:var(--ke)">
+          <div class="mkt-name">Kenya <span class="mkt-stat">~KES 280B listed profit</span></div>
+          <p>The largest and most competitive market. Eleven listed lenders compete hard; <strong>KCB</strong> crossed KES 2.15 trillion in assets and <strong>Equity</strong> delivered a 55% profit jump. An aggressive central-bank easing cycle cut funding costs and lifted margins. The watch item is asset quality — non-performing loan ratios at the Kenyan units remain elevated, near 19–20% at the largest bank.</p>
+        </div>
+        <div class="mkt-card" style="--mc:var(--ug)">
+          <div class="mkt-name">Uganda <span class="mkt-stat">~UGX 1.9T industry profit</span></div>
+          <p>A record year with sharp concentration. <strong>Stanbic</strong> (~UGX 591B profit) and <strong>Centenary</strong> (~UGX 424B) together took close to half of industry earnings. With around 26 licensed banks for a market this size, analysts increasingly describe Uganda as over-banked — and consolidation pressure is rising, underlined by Standard Chartered's exit from retail and wealth.</p>
+        </div>
+        <div class="mkt-card" style="--mc:var(--tz)">
+          <div class="mkt-name">Tanzania <span class="mkt-stat">~TZS 79.4T sector assets</span></div>
+          <p>Defined by the <strong>CRDB–NMB duopoly</strong>, which together holds close to half of all sector assets. Both run strong asset quality, with NPL ratios below 3%. But the gap to the rest is stark: many smaller banks sit below TZS 1 trillion in assets, and several carry NPLs above 10% — a two-speed market.</p>
+        </div>
+        <div class="mkt-card" style="--mc:var(--rw)">
+          <div class="mkt-name">Rwanda <span class="mkt-stat">~RWF 8.7T sector assets</span></div>
+          <p>The smallest market, but maturing fastest. <strong>Bank of Kigali</strong> anchors the sector with roughly RWF 2.9 trillion in assets and posted ~RWF 110 billion profit in 2025. Regional players such as Equity Bank Rwanda are now generating substantial earnings, and cross-border payment integration with Tanzania points to a deliberate regional-hub strategy.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="rpt-section">
+      <div class="rpt-h"><span class="num">04</span>Cross-Border Dynamics</div>
+      <div class="rpt-body">
+        <p>The region's competitive map is increasingly drawn by <strong>pan-EAC groups</strong> rather than national banks. Kenyan holding companies — KCB, Equity, NCBA, DTB, I&amp;M — now operate subsidiaries across most EAC states, and for the two largest, regional operations contribute an estimated 30–50% of group profit. Equity's Rwandan and DRC units, and KCB's Tanzanian and Ugandan subsidiaries, are no longer peripheral.</p>
+        <p>This matters for comparison. Because each market reports in its own currency, cross-border ranking requires conversion to a common unit — done here in US dollars at period-end rates. A bank can appear to shrink in dollar terms while growing strongly in local currency; currency movement, not performance, explains part of any USD year-on-year change.</p>
+      </div>
+    </div>
+
+    <div class="rpt-section">
+      <div class="rpt-h"><span class="num">05</span>Outlook &amp; Risks — 2026</div>
+      <div class="risk-list">
+        <div class="risk">
+          <span class="risk-mark">MARGIN</span>
+          <div class="risk-t"><strong>The rate tailwind reverses.</strong> Falling central-bank rates that boosted 2025 earnings now compress net interest margins. Banks reliant on the rate cycle rather than core volume growth face a tougher 2026.</div>
+        </div>
+        <div class="risk">
+          <span class="risk-mark">CREDIT</span>
+          <div class="risk-t"><strong>Asset quality remains the key risk.</strong> Provision write-backs flattered 2025; they cannot repeat indefinitely. Smaller banks carrying double-digit NPL ratios are the most exposed if economic conditions soften.</div>
+        </div>
+        <div class="risk">
+          <span class="risk-mark watch">WATCH</span>
+          <div class="risk-t"><strong>Consolidation in over-banked markets.</strong> Uganda in particular carries more licensed banks than its economy efficiently supports. Expect mergers, exits and acquisitions to continue reshaping the second tier.</div>
+        </div>
+        <div class="risk">
+          <span class="risk-mark watch">WATCH</span>
+          <div class="risk-t"><strong>Real-economy lending vs treasury income.</strong> If banks keep favouring government paper over private-sector credit, sector profitability may stay high while the developmental role of banking erodes — a regulatory and strategic flag.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="credit-box">
+      <div class="cb-tag">Authorship &amp; Methodology</div>
+      <div class="cb-name">Eugene W. Kiyengo</div>
+      <p>This briefing and the accompanying interactive dashboard — covering data sourcing, cross-currency normalisation, derived-metric design and visualisation — were researched and developed by <span class="cb-role">Eugene W. Kiyengo</span>.</p>
+      <p>Figures are compiled from banks' published full-year results, regulatory filings and central-bank sector reports, shown at consolidated group level and converted to US dollars at period-end rates. Items marked EST are clearly-labelled estimates where audited FY2025 results were not yet published. This is a two-year reported snapshot (FY2024–FY2025); a longer historical series can be reconstructed from archived annual reports as those years are sourced. Available for analyst, research and consulting engagements — sector benchmarking, market-entry research and decision dashboards.</p>
+    </div>
+  </div>
+
+  <footer class="foot">
+    <div>
+      <h4>Derived Metrics — how they're built</h4>
+      <p><b>ROA</b> = profit after tax ÷ total assets. <b>ROE</b> as reported by each group. <b>Profit Growth</b> = FY2024→FY2025 change in profit after tax.</p>
+      <p><b>Efficiency Map</b> plots ROE against asset size; dashed lines mark the sector medians, splitting banks into four quadrants — scaled &amp; efficient, big but lagging, punching above weight, and still building.</p>
+      <p><b>Scale vs Return Gap</b> ranks each bank by size and again by ROE, then shows the difference. A large positive gap means a bank is far bigger than its returns justify; a negative gap means it outperforms its size.</p>
+    </div>
+    <div>
+      <h4>Methodology &amp; Sources</h4>
+      <p>Figures compiled from banks' published full-year results — audited statements, investor releases, central-bank supervision reports. Shown at consolidated group level. Local currencies (KES, UGX, TZS, RWF) converted to USD at period-end rates, so currency movement affects USD year-on-year change.</p>
+      <p>Items marked <span class="est-tag">EST</span> are best estimates where audited FY2025 results were not yet published or a figure was not separately disclosed. Sources: KCB, Equity, NCBA, DTB, Co-operative Bank, Stanbic Uganda, Centenary, CRDB, NMB, Bank of Kigali investor releases; CBK, Bank of Uganda, Bank of Tanzania, Rwanda Bankers' Association; The Banker / African Business Top 100.</p>
+    </div>
+    <div style="grid-column:1/-1;border-top:1px solid var(--line);padding-top:14px;margin-top:2px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--ink-faint);">Created &amp; developed by <strong style="color:var(--gold);">Eugene W. Kiyengo</strong> · Banking &amp; financial-sector analysis</span>
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--ink-faint);">EAC Banking Performance · FY2024–FY2025</span>
+    </div>
+  </footer>
+</div>
+<div class="tip" id="tip"></div>
+
+<script>
+const BANKS=[
+  {n:"KCB Group",c:"Kenya",y2024:{assets:15220,pat:479,roe:24.6},y2025:{assets:16667,pat:530,roe:22.5}},
+  {n:"Equity Group",c:"Kenya",y2024:{assets:13570,pat:378,roe:21.5},y2025:{assets:15271,pat:585,roe:26.7}},
+  {n:"Co-operative Bank",c:"Kenya",y2024:{assets:5760,pat:198,roe:19.5,est:1},y2025:{assets:6411,pat:213,roe:19.0,est:1}},
+  {n:"NCBA Group",c:"Kenya",y2024:{assets:5163,pat:170,roe:18.5},y2025:{assets:5426,pat:181,roe:18.0,est:1}},
+  {n:"Absa Bank Kenya",c:"Kenya",y2024:{assets:4031,pat:162,roe:23.5},y2025:{assets:4341,pat:178,roe:24.0,est:1}},
+  {n:"Diamond Trust Bank",c:"Kenya",y2024:{assets:3876,pat:99,roe:13.0},y2025:{assets:4186,pat:109,roe:13.5,est:1}},
+  {n:"Stanbic Uganda",c:"Uganda",y2024:{assets:2833,pat:131,roe:25.0},y2025:{assets:3210,pat:168,roe:26.8}},
+  {n:"Centenary Bank",c:"Uganda",y2024:{assets:1948,pat:94,roe:23.0},y2025:{assets:2443,pat:120,roe:25.0}},
+  {n:"Absa Bank Uganda",c:"Uganda",y2024:{assets:1488,pat:49,roe:21.0},y2025:{assets:1705,pat:63,roe:22.0}},
+  {n:"dfcu Bank",c:"Uganda",y2024:{assets:959,pat:21,roe:9.0},y2025:{assets:1080,pat:26,roe:10.0,est:1}},
+  {n:"CRDB Bank",c:"Tanzania",y2024:{assets:6583,pat:219,roe:27.7},y2025:{assets:8502,pat:283,roe:28.0,est:1}},
+  {n:"NMB Bank",c:"Tanzania",y2024:{assets:5595,pat:256,roe:25.0},y2025:{assets:6883,pat:308,roe:25.0,est:1}},
+  {n:"Nat. Bank of Commerce",c:"Tanzania",y2024:{assets:1984,pat:60,roe:17.0,est:1},y2025:{assets:2267,pat:73,roe:18.0,est:1}},
+  {n:"Bank of Kigali",c:"Rwanda",y2024:{assets:1813,pat:65,roe:22.6},y2025:{assets:1986,pat:75,roe:22.5}},
+  {n:"Equity Bank Rwanda",c:"Rwanda",y2024:{assets:612,pat:30,roe:18.0,est:1},y2025:{assets:685,pat:40,roe:19.0,est:1}},
+  {n:"BPR Bank Rwanda",c:"Rwanda",y2024:{assets:576,pat:18,roe:14.0,est:1},y2025:{assets:616,pat:22,roe:15.0,est:1}}
+];
+const COL={Kenya:"var(--ke)",Uganda:"var(--ug)",Tanzania:"var(--tz)",Rwanda:"var(--rw)"};
+const RAW={Kenya:"#c1463b",Uganda:"#1f7a57",Tanzania:"#2e5e9e",Rwanda:"#d49a2a"};
+
+BANKS.forEach(b=>{
+  ["y2024","y2025"].forEach(y=>{ b[y].roa = b[y].pat / b[y].assets * 100; });
+  b.y2025.growth = (b.y2025.pat - b.y2024.pat)/b.y2024.pat*100;
+  b.y2024.growth = b.y2025.growth;
+  b.y2025.est = b.y2025.est||0; b.y2024.est = b.y2024.est||0;
+});
+
+const METRIC={
+  assets:{label:"Total Assets",fmt:v=>"$"+(v/1000).toFixed(2)+"B",sub:"USD · ranked high → low"},
+  pat:{label:"Profit After Tax",fmt:v=>"$"+v.toFixed(0)+"M",sub:"USD · ranked high → low"},
+  roa:{label:"Return on Assets",fmt:v=>v.toFixed(2)+"%",sub:"profit ÷ assets · ranked high → low"},
+  roe:{label:"Return on Equity",fmt:v=>v.toFixed(1)+"%",sub:"as reported · ranked high → low"},
+  growth:{label:"Profit Growth",fmt:v=>(v>0?"+":"")+v.toFixed(1)+"%",sub:"FY2024 → FY2025 change in PAT"}
+};
+let state={view:"rank",metric:"assets",year:"y2025",country:"all"};
+const $=s=>document.querySelector(s), tip=$("#tip");
+const view=()=>BANKS.filter(b=>state.country==="all"||b.c===state.country);
+const median=arr=>{const s=[...arr].sort((a,b)=>a-b),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2;};
+
+function attachTip(el,b){
+  el.addEventListener("mousemove",e=>{
+    tip.style.opacity="1";
+    tip.style.left=Math.min(e.clientX+16,window.innerWidth-256)+"px";
+    tip.style.top=(e.clientY+16)+"px";
+    tip.innerHTML=`<div class="tip-name">${b.n}</div>
+      <div class="tip-line"><span>Assets 25</span><b>$${(b.y2025.assets/1000).toFixed(2)}B</b></div>
+      <div class="tip-line"><span>Profit 25</span><b>$${b.y2025.pat}M</b></div>
+      <div class="tip-line"><span>ROA 25</span><b>${b.y2025.roa.toFixed(2)}%</b></div>
+      <div class="tip-line"><span>ROE 25</span><b>${b.y2025.roe}%</b></div>
+      <div class="tip-line"><span>Profit growth</span><b>${(b.y2025.growth>0?"+":"")+b.y2025.growth.toFixed(1)}%</b></div>`;
+  });
+  el.addEventListener("mouseleave",()=>tip.style.opacity="0");
+}
+
+function renderRank(){
+  const m=state.metric,y=state.year,M=METRIC[m];
+  let list=view().slice().sort((a,b)=>b[y][m]-a[y][m]);
+  const vals=list.map(b=>b[y][m]),max=Math.max(...vals),min=Math.min(0,...vals);
+  $("#panelTitle").textContent=M.label;
+  $("#panelSub").textContent=(y==="y2025"?"FY 2025 · ":"FY 2024 · ")+M.sub;
+  const chart=$("#chart");chart.innerHTML="";
+  list.forEach((b,i)=>{
+    const val=b[y][m];
+    const row=document.createElement("div");row.className="row";
+    let yoyHtml="";
+    if(m!=="growth"){
+      const p=((b.y2025[m]-b.y2024[m])/Math.abs(b.y2024[m])*100);
+      const cls=p>0.6?"up":p<-0.6?"down":"flat";
+      yoyHtml=`<span class="yoy ${cls}">${p>0?"▲ +":p<0?"▼ ":"– "}${Math.abs(p).toFixed(1)}%</span>`;
+    }
+    const span=max-min||1, w=(val-min)/span*100;
+    row.innerHTML=`
+      <div class="rank">${String(i+1).padStart(2,'0')}</div>
+      <div class="bar-area">
+        <div class="bar-top">
+          <span class="bname"><span class="bname-flag" style="background:${COL[b.c]}"></span>
+            ${b.n}<span class="bname-country">${b.c}</span>
+            ${b[y].est?'<span class="est-tag">EST</span>':''}</span>
+          <span style="display:flex;align-items:baseline">
+            <span class="bval">${M.fmt(val)}</span>${yoyHtml}</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" style="background:${COL[b.c]}"></div></div>
+      </div>`;
+    chart.appendChild(row);
+    const fill=row.querySelector(".bar-fill");
+    requestAnimationFrame(()=>fill.style.width=Math.max(w,1.5)+"%");
+    attachTip(row,b);
+  });
+  sidebarRank(list,m,y,M);
+}
+function sidebarRank(list,m,y,M){
+  const L=list[0];
+  $("#leadK").textContent="Leader — "+M.label;
+  $("#leaderName").textContent=L.n;
+  $("#leaderMeta").textContent=L.c+" · "+M.fmt(L[y][m]);
+  if(m==="roe"||m==="roa"||m==="growth"){
+    const avg=list.reduce((s,b)=>s+b[y][m],0)/list.length;
+    $("#aggK").textContent="Average "+M.label+" — view";
+    $("#aggV").textContent=(m==="growth"&&avg>0?"+":"")+avg.toFixed(m==="roa"?2:1)+"%";
+  }else{
+    const t=list.reduce((s,b)=>s+b[y][m],0);
+    $("#aggK").textContent="Combined "+M.label;
+    $("#aggV").textContent="$"+(t/1000).toFixed(m==="assets"?1:2)+"B";
+  }
+  $("#aggF").textContent=list.length+" banks · "+(y==="y2025"?"FY2025":"FY2024");
+  marketBreak(list,m,y);
+  const notes={
+    assets:"Scale is concentrated. Kenya's KCB and Equity alone hold more balance sheet than the rest of the region combined — but size is only the entry ticket.",
+    pat:"Profit doesn't track size one-for-one. Tanzania's banks earn outsized profit relative to their balance sheets.",
+    roa:"ROA strips out leverage. Stanbic Uganda and Equity Rwanda turn assets into profit far harder than the Kenyan giants — a quiet but telling signal.",
+    roe:"ROE separates the efficient from the merely large. Tanzanian and top-tier Ugandan banks lead; asset size guarantees nothing.",
+    growth:"Equity Group's profit surge dwarfs the field. The Kenyan giants and Tanzanian banks are compounding fastest — momentum, not just mass."
+  };
+  $("#reading").textContent=notes[m];
+}
+function marketBreak(list,m,y){
+  const mk=$("#mktBreak");mk.innerHTML="";
+  const isCnt=(m==="roe"||m==="roa"||m==="growth");
+  $("#breakK").textContent=isCnt?"By Market — bank count":"By Market — share";
+  const grp={};
+  list.forEach(b=>{grp[b.c]=(grp[b.c]||0)+(isCnt?1:b[y][m]);});
+  const tot=Object.values(grp).reduce((s,v)=>s+v,0)||1;
+  Object.keys(COL).filter(c=>grp[c]).forEach(c=>{
+    const r=document.createElement("div");r.className="mini-row";
+    r.innerHTML=`<span class="mk"><span class="mini-dot" style="background:${COL[c]}"></span>${c}</span>
+      <span class="mv">${isCnt?grp[c]+" bank"+(grp[c]>1?"s":""):(grp[c]/tot*100).toFixed(0)+"%"}</span>`;
+    mk.appendChild(r);
+  });
+}
+
+function renderFrontier(){
+  const y=state.year, list=view();
+  $("#panelTitle").textContent="Efficiency Map";
+  $("#panelSub").textContent=(y==="y2025"?"FY 2025":"FY 2024")+" · ROE vs asset size · bubble = profit";
+  const plot=$("#plot"),axisY=$("#axisY"),axisX=$("#axisX");
+  plot.innerHTML="";axisY.innerHTML="";axisX.innerHTML="";
+  const xMin=Math.log10(500),xMax=Math.log10(19000);
+  const yMin=5,yMax=30;
+  const px=v=>(Math.log10(v)-xMin)/(xMax-xMin)*100;
+  const py=v=>(1-(v-yMin)/(yMax-yMin))*100;
+  const medA=median(list.map(b=>b[y].assets)), medR=median(list.map(b=>b[y].roe));
+  const mx=Math.max(8,Math.min(92,px(medA))), myv=Math.max(8,Math.min(92,py(medR)));
+
+  [{l:mx,t:0,r:100,b:myv,c:"rgba(31,122,87,.07)"},
+   {l:0,t:0,r:mx,b:myv,c:"rgba(184,134,43,.09)"},
+   {l:mx,t:myv,r:100,b:100,c:"rgba(193,70,59,.06)"},
+   {l:0,t:myv,r:mx,b:100,c:"rgba(70,80,106,.05)"}].forEach(q=>{
+    const d=document.createElement("div");d.className="q-tint";
+    d.style.left=q.l+"%";d.style.top=q.t+"%";
+    d.style.width=(q.r-q.l)+"%";d.style.height=(q.b-q.t)+"%";
+    d.style.background=q.c;plot.appendChild(d);
+  });
+  const vl=document.createElement("div");vl.className="med-line v";vl.style.left=mx+"%";plot.appendChild(vl);
+  const hl=document.createElement("div");hl.className="med-line h";hl.style.top=myv+"%";plot.appendChild(hl);
+  const vt=document.createElement("div");vt.className="med-tag";vt.style.left="calc("+mx+"% + 4px)";vt.style.bottom="4px";
+  vt.textContent="median size $"+(medA/1000).toFixed(1)+"B";plot.appendChild(vt);
+  const ht=document.createElement("div");ht.className="med-tag";ht.style.top="calc("+myv+"% + 3px)";ht.style.left="4px";
+  ht.textContent="median ROE "+medR.toFixed(1)+"%";plot.appendChild(ht);
+
+  [{t:"Scaled & Efficient",pos:"top:8px;right:8px;text-align:right"},
+   {t:"Punching Above Weight",pos:"top:8px;left:8px;text-align:left"},
+   {t:"Big but Lagging",pos:"bottom:8px;right:8px;text-align:right"},
+   {t:"Still Building",pos:"bottom:8px;left:8px;text-align:left"}].forEach(q=>{
+    const d=document.createElement("div");d.className="q-label";
+    d.textContent=q.t;d.style.cssText+=q.pos;plot.appendChild(d);
+  });
+
+  [10,15,20,25,30].forEach(v=>{
+    const t=document.createElement("div");t.className="ytick";
+    t.style.top=py(v)+"%";t.textContent=v+"%";axisY.appendChild(t);
+  });
+  const yt=document.createElement("div");
+  yt.style.cssText="position:absolute;left:-1px;top:50%;transform:rotate(-90deg);transform-origin:left center;font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.08em;color:var(--ink-faint);white-space:nowrap;";
+  yt.textContent="ROE ↑";axisY.appendChild(yt);
+  [500,1000,2000,5000,10000,19000].forEach(v=>{
+    const s=document.createElement("span");
+    s.textContent=v>=1000?"$"+(v/1000)+"B":"$"+v+"M";axisX.appendChild(s);
+  });
+
+  const maxP=Math.max(...list.map(b=>b[y].pat));
+  list.forEach((b,i)=>{
+    const d=b[y], size=14+Math.sqrt(d.pat/maxP)*40;
+    const dot=document.createElement("div");dot.className="dot";
+    dot.style.left=px(d.assets)+"%";dot.style.top=py(d.roe)+"%";
+    dot.style.width=size+"px";dot.style.height=size+"px";
+    dot.style.background=RAW[b.c];dot.style.opacity="0.82";
+    plot.appendChild(dot);
+    setTimeout(()=>dot.style.transform="translate(-50%,-50%) scale(1)",60+i*45);
+    const lbl=document.createElement("div");lbl.className="dot-lbl";
+    lbl.style.left=px(d.assets)+"%";lbl.style.top="calc("+py(d.roe)+"% + "+(size/2+2)+"px)";
+    lbl.textContent=b.n.replace(" Group","").replace(" Bank","").replace("Nat. of Commerce","NBC");
+    plot.appendChild(lbl);
+    attachTip(dot,b);
+  });
+  sidebarFrontier(list,y,medA,medR);
+}
+function sidebarFrontier(list,y,medA,medR){
+  const eff=list.filter(b=>b[y].assets<medA && b[y].roe>medR).sort((a,b)=>b[y].roe-a[y].roe);
+  const lag=list.filter(b=>b[y].assets>medA && b[y].roe<medR).sort((a,b)=>a[y].roe-b[y].roe);
+  const star=eff[0]||list.slice().sort((a,b)=>b[y].roe-a[y].roe)[0];
+  $("#leadK").textContent="Punches Above Weight";
+  $("#leaderName").textContent=star.n;
+  $("#leaderMeta").textContent="Below-median size · ROE "+star[y].roe+"%";
+  $("#aggK").textContent="Banks beating their size";
+  $("#aggV").textContent=eff.length+" / "+list.length;
+  $("#aggF").textContent="below-median size, above-median ROE";
+  const mk=$("#mktBreak");mk.innerHTML="";
+  $("#breakK").textContent="Big but Lagging — watchlist";
+  if(lag.length===0){mk.innerHTML='<div class="stat-foot" style="margin-top:0">None in this view.</div>';}
+  lag.forEach(b=>{
+    const r=document.createElement("div");r.className="mini-row";
+    r.innerHTML=`<span class="mk"><span class="mini-dot" style="background:${COL[b.c]}"></span>${b.n}</span>
+      <span class="mv">ROE ${b[y].roe}%</span>`;
+    mk.appendChild(r);
+  });
+  $("#reading").textContent="The top-left quadrant is the headline a CEO doesn't want to ignore: smaller banks earning higher returns than larger rivals. The bottom-right — big but lagging — is where balance-sheet size is quietly destroying shareholder value.";
+}
+
+function renderGap(){
+  const y=state.year, list=view();
+  $("#panelTitle").textContent="Scale vs Return Gap";
+  $("#panelSub").textContent=(y==="y2025"?"FY 2025":"FY 2024")+" · size rank minus ROE rank";
+  const byA=[...list].sort((a,b)=>b[y].assets-a[y].assets);
+  const byR=[...list].sort((a,b)=>b[y].roe-a[y].roe);
+  const aRank={},rRank={};
+  byA.forEach((b,i)=>aRank[b.n]=i+1);
+  byR.forEach((b,i)=>rRank[b.n]=i+1);
+  list.forEach(b=>b._gap=rRank[b.n]-aRank[b.n]);
+  const ordered=[...list].sort((a,b)=>a._gap-b._gap);
+  const maxG=Math.max(...ordered.map(b=>Math.abs(b._gap)))||1;
+  const wrap=$("#gapWrap");wrap.innerHTML="";
+  ordered.forEach((b)=>{
+    const g=b._gap, half=Math.abs(g)/maxG*46;
+    const row=document.createElement("div");row.className="div-row";
+    const barColor=g<0?"var(--pos)":g>0?"var(--neg)":"var(--ink-faint)";
+    row.innerHTML=`
+      <div class="div-name"><span class="bname-flag" style="background:${COL[b.c]}"></span>${b.n}</div>
+      <div class="div-track">
+        <div class="div-center"></div>
+        <div class="div-bar" style="background:${barColor};${g<=0?'right:50%':'left:50%'}"></div>
+        <div class="div-val" style="${g<0?'left:calc(50% + 6px)':g>0?'right:calc(50% + 6px)':'left:calc(50% + 6px)'};color:${barColor}">
+          ${g<0?'▲ +'+(-g)+' — earns above size':g>0?'▼ −'+g+' — scale-heavy':'balanced'}</div>
+      </div>`;
+    wrap.appendChild(row);
+    const bar=row.querySelector(".div-bar");
+    requestAnimationFrame(()=>bar.style.width=Math.max(half,g===0?0:2)+"%");
+    attachTip(row,b);
+  });
+  sidebarGap(ordered,y);
+}
+function sidebarGap(ordered,y){
+  const puncher=ordered[0], heavy=ordered[ordered.length-1];
+  $("#leadK").textContent="Best Efficiency-to-Scale";
+  $("#leaderName").textContent=puncher.n;
+  $("#leaderMeta").textContent=puncher._gap<0?`Returns rank ${-puncher._gap} places above size rank`:"Balanced";
+  $("#aggK").textContent="Most Scale-Heavy";
+  $("#aggV").textContent=heavy.n.replace(" Group","").replace(" Bank","");
+  $("#aggF").textContent=heavy._gap>0?`Size rank ${heavy._gap} places above its returns`:"Balanced";
+  const mk=$("#mktBreak");mk.innerHTML="";
+  $("#breakK").textContent="How to read the bars";
+  mk.innerHTML=`
+    <div class="mini-row"><span class="mk"><span class="mini-dot" style="background:var(--pos)"></span>Green</span><span class="mv" style="font-size:10px">earns above its size</span></div>
+    <div class="mini-row"><span class="mk"><span class="mini-dot" style="background:var(--neg)"></span>Red</span><span class="mv" style="font-size:10px">bigger than its returns</span></div>`;
+  $("#reading").textContent="This is the view that makes people look twice. A bank can rank near the top by assets yet sit mid-table on returns — the red bar quantifies exactly how far scale is outrunning performance. It is the clearest single test of whether a balance sheet is being run well.";
+}
+
+function render(){
+  const rep=state.view==="report";
+  document.querySelector(".controls").style.display=rep?"none":"flex";
+  document.querySelector(".grid").style.display=rep?"none":"grid";
+  $("#reportWrap").classList.toggle("hidden",!rep);
+  if(rep){window.scrollTo({top:0,behavior:"smooth"});return;}
+  $("#chart").classList.toggle("hidden",state.view!=="rank");
+  $("#plotWrap").classList.toggle("hidden",state.view!=="frontier");
+  $("#gapWrap").classList.toggle("hidden",state.view!=="gap");
+  $("#metricCtl").style.visibility=state.view==="rank"?"visible":"hidden";
+  if(state.view==="rank")renderRank();
+  else if(state.view==="frontier")renderFrontier();
+  else renderGap();
+}
+$("#tabs").addEventListener("click",e=>{
+  if(!e.target.dataset.view)return;
+  state.view=e.target.dataset.view;
+  [...e.currentTarget.children].forEach(t=>t.classList.toggle("on",t===e.target));
+  render();
+});
+$("#metricSeg").addEventListener("click",e=>{
+  if(!e.target.dataset.metric)return;
+  state.metric=e.target.dataset.metric;
+  [...e.currentTarget.children].forEach(b=>b.classList.toggle("on",b===e.target));
+  render();
+});
+$("#yearSeg").addEventListener("click",e=>{
+  if(!e.target.dataset.year)return;
+  state.year=e.target.dataset.year;
+  [...e.currentTarget.children].forEach(b=>b.classList.toggle("on",b===e.target));
+  render();
+});
+$("#countryChips").addEventListener("click",e=>{
+  const c=e.target.closest(".chip");if(!c)return;
+  state.country=c.dataset.country;
+  [...e.currentTarget.children].forEach(x=>x.classList.toggle("on",x===c));
+  render();
+});
+render();
+</script>
+</body>
+</html>
